@@ -334,7 +334,8 @@
     <p class="subtitle">Digite a senha para gerenciar</p>
     
     <div class="form-group" style="text-align: left; margin-top: 20px;">
-      <input type="password" id="senhaInput" placeholder="Senha de acesso">
+      <input type="password" id="senhaInput" placeholder="Senha de acesso" autocomplete="current-password">
+      <label class="check-gemeos" style="margin-top:12px; font-weight:600;"><input type="checkbox" id="lembrarSenha" checked> Lembrar senha neste aparelho</label>
     </div>
     <button class="main-btn" id="btnLogin" style="background: #38bdf8; color: #000;" onclick="fazerLogin()">Entrar no Painel</button>
     <div id="erroLogin" style="color: var(--danger); font-size: 0.85rem; margin-top: 12px;"></div>
@@ -343,8 +344,8 @@
   <!-- ================= PAINEL GERENCIAL DO ESCRITÓRIO ================= -->
   <div id="secaoEscritorio" style="display: none;">
     <div class="top-bar">
-      <button class="btn-voltar" onclick="voltarCapa()">← Sair do Painel</button>
-      <span style="font-size: 0.85rem; font-weight: 700; color: #38bdf8;">Gestão Volta Grande<button class="btn-notif" id="btnNotif" onclick="ativarNotificacoes()" style="display:none;">🔕 Ativar notificações</button><button class="btn-voltar" id="btnTelaCheia" onclick="alternarTelaCheia()">⛶ Tela cheia</button></span>
+      <button class="btn-voltar" onclick="voltarCapa()">← Voltar</button>
+      <span style="font-size: 0.85rem; font-weight: 700; color: #38bdf8;">Gestão Volta Grande<button class="btn-notif" id="btnNotif" onclick="ativarNotificacoes()" style="display:none;">🔕 Ativar notificações</button><button class="btn-voltar" id="btnTelaCheia" onclick="alternarTelaCheia()">⛶ Tela cheia</button><button class="btn-voltar" id="btnEsquecer" onclick="sairDeVez()" title="Sair e esquecer a senha neste aparelho" style="margin-left:10px; color:#f87171;">🔒 Sair</button></span>
     </div>
     <h2>Relatórios e Gráficos</h2>
     <div class="painel-grid"><div class="painel-esq">
@@ -517,6 +518,10 @@
   const SCRIPT_URL = "https://script.google.com/macros/s/AKfycby9GdVnwJIZdmtNNkrmYZssO0i9DkmDlMJiZXKSa5LJP7GS1Tkk9qyjErLiu19CLmlc/exec";
 
   const LS_CACHE = 'vg_cache', LS_FILA = 'vg_fila', LS_ERROS = 'vg_erros', SS_SENHA = 'vg_senha';
+  // senha "lembrada" no aparelho (o iPhone apaga a sessão toda vez que o app é fechado)
+  const LS_SENHA = 'vg_senha_salva';
+  function senhaSalva() { try { return localStorage.getItem(LS_SENHA) || ''; } catch (e) { return ''; } }
+  function esquecerSenha() { try { localStorage.removeItem(LS_SENHA); } catch (e) {} }
 
   let brincosEmUso = new Set();
   let todosRegistros = [];      // lista pública (modo vaqueiro)
@@ -525,7 +530,7 @@
   let meuGrafico = null;
   let online = navigator.onLine;
   let enviando = false;
-  let senhaAdmin = sessionStorage.getItem(SS_SENHA) || "";
+  let senhaAdmin = sessionStorage.getItem(SS_SENHA) || senhaSalva();
 
   // ---------- utilitários ----------
   const $ = id => document.getElementById(id);
@@ -599,7 +604,17 @@
   }
   if (!document.documentElement.requestFullscreen) $('btnTelaCheia').style.display = 'none';
   function irParaCampo() { mostrarSecao('campo'); sincronizarSistema(); }
-  function irParaLogin() { mostrarSecao('login'); }
+  function irParaLogin() {
+    const s = sessionStorage.getItem(SS_SENHA) || senhaSalva();
+    if (s) { senhaAdmin = s; mostrarSecao('escritorio'); carregarDadosEscritorio(); }
+    else mostrarSecao('login');
+  }
+  // "🔒 Sair": esquece a senha deste aparelho e volta para a capa
+  function sairDeVez() {
+    if (!confirm('Sair do painel e esquecer a senha neste aparelho?\nNa próxima vez vai pedir a senha de novo.')) return;
+    esquecerSenha();
+    voltarCapa();
+  }
   // endereço do app sem "#..." e sem "?..." (vai junto no lançamento para a notificação abrir aqui)
   function urlDoApp() { return location.href.split('#')[0].split('?')[0]; }
   // aberto pela notificação: vai direto para a Gestão (entra sozinho se a senha ainda estiver na sessão)
@@ -1132,6 +1147,8 @@
       if (r.status === 'sucesso') {
         senhaAdmin = senha;
         sessionStorage.setItem(SS_SENHA, senha);
+        if ($('lembrarSenha').checked) { try { localStorage.setItem(LS_SENHA, senha); } catch (e) {} }
+        else esquecerSenha();
         $('senhaInput').value = "";
         mostrarSecao('escritorio');
         carregarDadosEscritorio();
@@ -1147,6 +1164,7 @@
   $('senhaInput').addEventListener('keydown', e => { if (e.key === 'Enter') fazerLogin(); });
 
   function sessaoExpirada() {
+    esquecerSenha();
     voltarCapa(); irParaLogin();
     $('erroLogin').textContent = "Senha inválida ou sessão expirada. Entre novamente.";
   }
