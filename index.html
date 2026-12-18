@@ -13,8 +13,6 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   
-  <!-- Chart.js para os gráficos -->
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <!-- Biblioteca jsPDF para gerar PDFs direto no navegador -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script>
@@ -100,7 +98,6 @@
     th, td { padding: 8px; border-bottom: 1px solid #3f3f46; color: #e4e4e7; }
     th { background: #27272a; position: sticky; top: 0; }
 
-    .chart-container { position: relative; height: 190px; margin: 14px 0; background: #262626; padding: 10px; border-radius: 8px; border: 1px solid #3f3f46; }
     
     .aba-toggle { display: flex; gap: 6px; margin-bottom: 14px; }
     .aba-toggle button { flex: 1; padding: 10px; border: 1px solid #4b5563; background: #2a2a2a; color: #9ca3af; border-radius: 6px; font-weight: 700; cursor: pointer; font-size: 0.85rem; }
@@ -136,7 +133,7 @@
     @media (min-width: 900px) {
       .container.larga { padding: 24px 32px; }
       .painel-grid { display: grid; grid-template-columns: minmax(340px, 5fr) minmax(0, 7fr); gap: 24px; align-items: start; }
-      /* o relatório fica fixo na tela e rola sozinho; filtros e gráfico rolam com a página */
+      /* o relatório fica fixo na tela e rola sozinho; os filtros rolam com a página */
       .painel-dir { position: sticky; top: 16px; }
       .painel-dir .table-container { max-height: calc(100vh - 48px); overflow-y: auto; margin-top: 0; scrollbar-width: thin; scrollbar-color: #52525b #27272a; }
       .painel-dir .table-container::-webkit-scrollbar { width: 10px; }
@@ -144,7 +141,6 @@
       .painel-dir .table-container::-webkit-scrollbar-thumb { background: #52525b; border-radius: 6px; }
       .painel-dir table { font-size: 0.9rem; }
       .painel-dir th, .painel-dir td { padding: 10px; }
-      .container.larga .chart-container { height: 260px; }
     }
     @media (max-width: 899px) { #btnTelaCheia { display: none; } }
     .check-gemeos { display: flex; align-items: center; gap: 10px; cursor: pointer; font-size: 0.9rem; }
@@ -347,7 +343,7 @@
       <button class="btn-voltar" onclick="voltarCapa()">← Voltar</button>
       <span style="font-size: 0.85rem; font-weight: 700; color: #38bdf8;">Gestão Volta Grande<button class="btn-notif" id="btnNotif" onclick="ativarNotificacoes()" style="display:none;">🔕 Ativar notificações</button><button class="btn-voltar" id="btnTelaCheia" onclick="alternarTelaCheia()">⛶ Tela cheia</button><button class="btn-voltar" id="btnEsquecer" onclick="sairDeVez()" title="Sair e esquecer a senha neste aparelho" style="margin-left:10px; color:#f87171;">🔒 Sair</button></span>
     </div>
-    <h2>Relatórios e Gráficos</h2>
+    <h2>Relatórios</h2>
     <div class="painel-grid"><div class="painel-esq">
     
     <div class="action-buttons">
@@ -437,9 +433,6 @@
       <button class="btn-limpar-filtros" onclick="limparFiltrosEscritorio()">Limpar Filtros</button>
     </div>
 
-    <div class="chart-container">
-      <canvas id="graficoMes"></canvas>
-    </div>
 
     </div><div class="painel-dir"><div class="table-container">
       <table id="tabelaRelatorio">
@@ -527,7 +520,6 @@
   let todosRegistros = [];      // lista pública (modo vaqueiro)
   let registrosAdmin = [];      // lista completa, só em memória (painel)
   let registrosFiltradosAtuais = [];
-  let meuGrafico = null;
   let online = navigator.onLine;
   let enviando = false;
   let senhaAdmin = sessionStorage.getItem(SS_SENHA) || senhaSalva();
@@ -1256,7 +1248,6 @@
     } else { rd.style.display = 'none'; }
 
     renderizarTabelaEscritorio(resultado);
-    renderizarGrafico(resultado);   // agora o gráfico acompanha os filtros
   }
 
   function renderizarTabelaEscritorio(registros) {
@@ -1550,34 +1541,6 @@
     });
 
     doc.save("relatorio_nascimentos_volta_grande.pdf");
-  }
-
-  // ---------- gráfico ----------
-  function renderizarGrafico(registros) {
-    if (typeof Chart === 'undefined') return;
-    const contagem = {};
-    registros.forEach(r => {
-      if (r.dataNascimento) {
-        const k = r.dataNascimento.substring(0, 7);
-        contagem[k] = (contagem[k] || 0) + 1;
-      }
-    });
-    const meses = Object.keys(contagem).sort();
-    const labels = meses.map(m => { const [a, mm] = m.split("-"); return `${mm}/${a}`; });
-
-    if (meuGrafico) meuGrafico.destroy();
-    meuGrafico = new Chart($('graficoMes').getContext('2d'), {
-      type: 'bar',
-      data: { labels, datasets: [{ label: 'Nascimentos', data: meses.map(m => contagem[m]), backgroundColor: '#22c55e', borderRadius: 4 }] },
-      options: {
-        responsive: true, maintainAspectRatio: false, animation: false,
-        plugins: { legend: { display: false }, title: { display: true, text: 'Nascimentos por Mês', color: '#fff' } },
-        scales: {
-          x: { ticks: { color: '#a1a1aa' }, grid: { color: '#3f3f46' } },
-          y: { ticks: { color: '#a1a1aa', precision: 0 }, grid: { color: '#3f3f46' } }
-        }
-      }
-    });
   }
 </script>
 
