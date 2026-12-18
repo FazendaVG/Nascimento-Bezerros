@@ -143,6 +143,19 @@
       .painel-dir th, .painel-dir td { padding: 10px; }
     }
     @media (max-width: 899px) { #btnTelaCheia { display: none; } }
+    /* ===== Celular: ao rolar a lista, esconde botões/filtros para a lista ocupar a tela ===== */
+    .barra-filtros { display: none; }
+    @media (max-width: 899px) {
+      .barra-filtros { display: flex; justify-content: space-between; align-items: center; gap: 8px; position: sticky; top: 0; z-index: 5;
+        background: #1f2937; border: 1px solid #374151; border-radius: 8px; padding: 10px 12px; margin-top: 6px;
+        font-size: 0.85rem; font-weight: 700; color: #e5e7eb; cursor: pointer; user-select: none; }
+      .barra-filtros small { font-weight: 600; color: #fbbf24; text-align: right; }
+      #secaoEscritorio.filtros-ocultos .painel-esq,
+      #secaoEscritorio.filtros-ocultos > h2 { display: none; }
+      #secaoEscritorio.filtros-ocultos .top-bar { margin-bottom: 6px; }
+      /* lista em tela cheia (desconta a barra de cima e a barrinha de filtros) */
+      #secaoEscritorio.filtros-ocultos .table-container { max-height: calc(100dvh - 130px); margin-top: 6px; }
+    }
     .check-gemeos { display: flex; align-items: center; gap: 10px; cursor: pointer; font-size: 0.9rem; }
     .check-gemeos input { width: 22px; height: 22px; padding: 0; flex: none; }
     .table-container { overflow-x: auto; }
@@ -434,7 +447,9 @@
     </div>
 
 
-    </div><div class="painel-dir"><div class="table-container">
+    </div><div class="painel-dir">
+    <div class="barra-filtros" id="barraFiltros" onclick="alternarFiltros()"><span id="barraFiltrosTxt">🔼 Ocultar filtros</span><small id="barraFiltrosInfo"></small></div>
+    <div class="table-container">
       <table id="tabelaRelatorio">
         <thead>
           <tr>
@@ -702,6 +717,7 @@
   }
   function voltarCapa() {
     mostrarSecao('capa');
+    $('secaoEscritorio').classList.remove('filtros-ocultos');
     senhaAdmin = ""; sessionStorage.removeItem(SS_SENHA);
     registrosAdmin = []; registrosFiltradosAtuais = [];
     $('corpoTabela').innerHTML = "";
@@ -1236,6 +1252,7 @@
     });
 
     registrosFiltradosAtuais = resultado;
+    atualizarBarraFiltros();
     $('totalNascimentos').textContent = resultado.length;
     $('totalMachos').textContent = resultado.filter(r => r.sexo === 'Macho').length;
     $('totalFemeas').textContent = resultado.filter(r => r.sexo === 'Fêmea').length;
@@ -1249,6 +1266,32 @@
 
     renderizarTabelaEscritorio(resultado);
   }
+
+  // ---------- celular: esconder filtros ao rolar a lista ----------
+  const ehCelular = () => window.matchMedia('(max-width: 899px)').matches;
+  const filtrosOcultos = () => $('secaoEscritorio').classList.contains('filtros-ocultos');
+  function ocultarFiltros(ocultar) {
+    $('secaoEscritorio').classList.toggle('filtros-ocultos', ocultar);
+    atualizarBarraFiltros();
+    if (ocultar) window.scrollTo({ top: $('barraFiltros').getBoundingClientRect().top + window.scrollY - 8 });
+    else { window.scrollTo({ top: 0 }); document.querySelector('.painel-dir .table-container').scrollTop = 0; }
+  }
+  function alternarFiltros() { ocultarFiltros(!filtrosOcultos()); }
+  function atualizarBarraFiltros() {
+    const ativos = [];
+    if ($('filtroDataInicio').value || $('filtroDataFim').value) ativos.push('período');
+    if ($('filtroBrinco').value.trim()) ativos.push('brinco');
+    if ($('filtroSexo').value) ativos.push($('filtroSexo').value);
+    const conf = $('filtroConferencia');
+    if (conf.value) ativos.push(conf.options[conf.selectedIndex].text);
+    if ($('filtroDiaEnvio').value) ativos.push('dia de envio');
+    const n = registrosFiltradosAtuais.length;
+    $('barraFiltrosTxt').textContent = filtrosOcultos() ? '🔽 Filtros' : '🔼 Ocultar filtros';
+    $('barraFiltrosInfo').textContent = `${n} animal(is)` + (ativos.length ? ' · ' + ativos.join(', ') : '');
+  }
+  document.querySelector('.painel-dir .table-container').addEventListener('scroll', e => {
+    if (ehCelular() && !filtrosOcultos() && e.target.scrollTop > 30) ocultarFiltros(true);
+  }, { passive: true });
 
   function renderizarTabelaEscritorio(registros) {
     const tbody = $('corpoTabela');
