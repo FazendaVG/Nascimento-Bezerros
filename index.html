@@ -119,6 +119,15 @@
     .foto-previa img { width: 96px; height: 96px; object-fit: cover; border-radius: 8px; border: 2px solid #22c55e; }
     .foto-previa button { background: none; border: 1px solid #6b7280; color: #e5e7eb; border-radius: 8px; padding: 6px 10px; font-size: 0.85rem; }
     .link-foto { text-decoration: none; margin-left: 4px; }
+    /* morte de bezerro */
+    .aviso-morte { display: block; color: #f87171; font-size: 0.75rem; font-weight: 700; margin-top: 2px; }
+    .busca-item { display: block; width: 100%; text-align: left; background: #262626; border: 1px solid #3f3f46; color: #e5e7eb;
+      border-radius: 8px; padding: 10px 12px; margin-bottom: 6px; font-size: 0.9rem; cursor: pointer; }
+    .busca-item:disabled { opacity: 0.55; cursor: default; }
+    .busca-item small { display: block; color: #a1a1aa; font-size: 0.75rem; margin-top: 2px; }
+    .box-bezerro { background: #3f1d1d; border: 1px solid #7f1d1d; border-radius: 8px; padding: 10px 12px; margin-bottom: 14px; font-size: 0.9rem; }
+    .box-bezerro button { background: none; border: none; color: #fca5a5; text-decoration: underline; font-size: 0.8rem; padding: 0; margin-top: 6px; cursor: pointer; }
+    .box-morte { background: #3f1d1d; color: #fecaca; border: 1px solid #7f1d1d; border-radius: 8px; padding: 10px; margin-bottom: 12px; font-size: 0.85rem; }
     .btn-icone { background: none; border: none; color: inherit; font-size: 1rem; cursor: pointer; padding: 4px; }
     .erro-item .btn-icone { font-size: 0.75rem; text-decoration: underline; }
     .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.75); z-index: 50; padding: 12px; overflow-y: auto; }
@@ -194,8 +203,9 @@
     </div>
     
     <div class="aba-toggle">
-      <button id="btnTabNovo" class="active" onclick="alternarAbaVaqueiro('novo')">➕ Novo Lançamento</button>
-      <button id="btnTabConsulta" onclick="alternarAbaVaqueiro('consulta')">🔍 Consultar Lançados</button>
+      <button id="btnTabNovo" class="active" onclick="alternarAbaVaqueiro('novo')">➕ Nascimento</button>
+      <button id="btnTabMorte" onclick="alternarAbaVaqueiro('morte')">☠️ Morte</button>
+      <button id="btnTabConsulta" onclick="alternarAbaVaqueiro('consulta')">🔍 Consultar</button>
     </div>
 
     <!-- Sub-aba: Novo Lançamento -->
@@ -300,6 +310,59 @@
         </div>
 
         <button type="submit" class="main-btn" id="btnSalvar">Salvar Nascimento</button>
+      </form>
+    </div>
+
+    <!-- Sub-aba: Informar morte de bezerro já lançado -->
+    <div id="subAbaMorte" style="display: none;">
+      <h2 style="color:#f87171;">Informar Morte de Bezerro</h2>
+      <p class="subtitle">Para bezerro que já foi lançado e morreu depois.<br>(Natimorto e aborto são lançados em ➕ Nascimento.)</p>
+      <div id="alertBoxMorte" class="alert"></div>
+
+      <div id="passoBuscaMorte">
+        <div class="form-group">
+          <label for="buscaMorte">Brinco do bezerro (ou da vaca) *</label>
+          <input type="text" id="buscaMorte" placeholder="Digite o número..." autocomplete="off" oninput="buscarParaMorte()">
+        </div>
+        <div id="resultadoBuscaMorte"></div>
+      </div>
+
+      <form id="formMorte" style="display:none;">
+        <input type="hidden" id="morteRegistroId">
+        <div class="box-bezerro" id="morteBezerroInfo"></div>
+        <div class="form-group">
+          <label for="dataMorte">Data da morte *</label>
+          <input type="date" id="dataMorte" required>
+        </div>
+        <div class="form-group">
+          <label for="causaMorte">Causa da morte *</label>
+          <select id="causaMorte" required>
+            <option value="">Selecione...</option>
+            <option value="Diarreia">Diarreia</option>
+            <option value="Pneumonia">Pneumonia</option>
+            <option value="Tristeza parasitária">Tristeza parasitária</option>
+            <option value="Umbigo / infecção">Umbigo / infecção</option>
+            <option value="Fraqueza / não mamou">Fraqueza / não mamou</option>
+            <option value="Picada de cobra">Picada de cobra</option>
+            <option value="Ataque de predador">Ataque de predador</option>
+            <option value="Acidente / afogamento">Acidente / afogamento</option>
+            <option value="Desconhecida">Desconhecida</option>
+            <option value="Outra">Outra</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="detalhesMorte" id="lblDetalhesMorte">O que aconteceu? (informações da morte)</label>
+          <textarea id="detalhesMorte" rows="3" maxlength="500" placeholder="Ex: estava fraco há 2 dias, achado morto perto do cocho"></textarea>
+        </div>
+        <div class="form-group foto-grupo obrigatoria" id="grupoFotom">
+          <label id="lblFotom">📷 Foto do bezerro morto * (obrigatória)</label>
+          <div class="foto-botoes">
+            <label class="btn-foto">📷 Tirar foto<input type="file" accept="image/*" capture="environment" data-n="m" onchange="escolherFoto(this)" hidden></label>
+            <label class="btn-foto">🖼️ Da galeria<input type="file" accept="image/*" data-n="m" onchange="escolherFoto(this)" hidden></label>
+          </div>
+          <div class="foto-previa" id="previaFotom"></div>
+        </div>
+        <button type="submit" class="main-btn" id="btnSalvarMorte" style="background:#dc2626; color:#fff;">☠️ Registrar morte</button>
       </form>
     </div>
 
@@ -431,9 +494,18 @@
           <input type="date" id="filtroDiaEnvio" onchange="aoMudarDiaEnvio()">
         </div>
       </div>
-      <div class="filters-row" style="grid-template-columns: 1fr;">
+      <div class="filters-row">
         <div>
-          <label>Ordenar Relatório por:</label>
+          <label>Situação:</label>
+          <select id="filtroSituacao" onchange="aplicarFiltrosEOrdenacao()">
+            <option value="">Todas</option>
+            <option value="vivos">Vivos</option>
+            <option value="mortes">☠️ Morreram depois de nascer</option>
+            <option value="perdas">Natimorto / aborto</option>
+          </select>
+        </div>
+        <div>
+          <label>Ordenar por:</label>
           <select id="ordenacaoSelect" onchange="aplicarFiltrosEOrdenacao()">
             <option value="data_desc">Data (Mais recentes primeiro)</option>
             <option value="data_asc">Data (Mais antigos primeiro)</option>
@@ -510,6 +582,7 @@
     <div class="form-group"><label for="mSituacao">Situação</label><select id="mSituacao"></select></div>
     <div class="form-group"><label for="mObs">Observações</label><textarea id="mObs" rows="2"></textarea></div>
     <div id="mFoto" style="margin-bottom:10px;"></div>
+    <div id="mMorte" class="box-morte" style="display:none;"></div>
     <div id="erroModal" style="color: var(--danger); font-size: 0.85rem;"></div>
     <div class="modal-acoes">
       <button class="main-btn" style="background:#374151;color:#fff;" onclick="fecharEdicao()">Cancelar</button>
@@ -725,18 +798,22 @@
     $('erroLogin').textContent = "";
   }
   function alternarAbaVaqueiro(aba) {
-    const novo = aba === 'novo';
-    $('btnTabNovo').className = novo ? "active" : "";
-    $('btnTabConsulta').className = novo ? "" : "active";
-    $('subAbaNovo').style.display = novo ? "block" : "none";
-    $('subAbaConsulta').style.display = novo ? "none" : "block";
-    if (!novo) sincronizarSistema();
+    [['novo', 'btnTabNovo', 'subAbaNovo'], ['morte', 'btnTabMorte', 'subAbaMorte'], ['consulta', 'btnTabConsulta', 'subAbaConsulta']]
+      .forEach(([nome, btn, sub]) => {
+        $(btn).className = aba === nome ? "active" : "";
+        $(sub).style.display = aba === nome ? "block" : "none";
+      });
+    if (aba === 'morte') { renovarHoje(); buscarParaMorte(); }
+    if (aba !== 'novo') sincronizarSistema();
   }
 
   // =========================================================================
   // OFFLINE: fila de envio + cache local
   // =========================================================================
   function lerFila() { return lerLS(LS_FILA, []); }
+  // a fila guarda nascimentos (acao 'criar', o padrão) e mortes (acao 'morte')
+  const ehNascimento = p => !p.acao || p.acao === 'criar';
+  function lerFilaNasc() { return lerFila().filter(ehNascimento); }
 
   function atualizarStatus() {
     const fila = lerFila();
@@ -763,7 +840,7 @@
     box.innerHTML = `<div class="erro-lista"><b>⚠️ ${erros.length} registro(s) não foram aceitos pelo sistema:</b>` +
       erros.map((e, i) => `
         <div class="erro-item">
-          <span>Bezerro <b>${esc(e.dados.brincoBezerro)}</b> (vaca ${esc(e.dados.brincoVaca)}): ${esc(e.mensagem)}</span>
+          <span>${e.dados.registroId ? '☠️ Morte do bezerro' : 'Bezerro'} <b>${esc(e.dados.brincoBezerro)}</b> (vaca ${esc(e.dados.brincoVaca)}): ${esc(e.mensagem)}</span>
           <button type="button" class="btn-icone" onclick="descartarErro(${i})">Descartar</button>
         </div>`).join('') + `</div>`;
   }
@@ -860,7 +937,7 @@
       let fila = lerFila();
       while (fila.length) {
         const item = fila[0];
-        const corpo = { acao: 'criar', ...item.dados, appUrl: urlDoApp() };
+        const corpo = { acao: item.acao || 'criar', ...item.dados, appUrl: urlDoApp() };
         if (item.foto) corpo.foto = item.fotoInline || (await fotoLer(item.dados.id)) || '';
         let res;
         // com foto o envio demora mais (internet fraca no campo): espera até 90 s
@@ -872,7 +949,11 @@
           break;
         }
         if (res.status === 'sucesso') {
-          brincosEmUso.add(item.dados.brincoBezerro);
+          if (ehNascimento(item)) brincosEmUso.add(item.dados.brincoBezerro);
+          else {   // morte aceita: marca o bezerro na lista do aparelho
+            const reg = todosRegistros.find(r => r.id === item.dados.registroId);
+            if (reg) { reg.morte = 'Sim'; reg.dataMorte = item.dados.dataMorte; }
+          }
         } else {
           const erros = lerLS(LS_ERROS, []);
           erros.push({ dados: item.dados, mensagem: res.mensagem || 'Erro desconhecido' });
@@ -906,6 +987,7 @@
     atualizarStatus();
     renderErros();
     filtrarTabelaVaqueiro();
+    if ($('subAbaMorte').style.display === 'block' && $('passoBuscaMorte').style.display !== 'none') buscarParaMorte();
   }
 
   window.addEventListener('online', sincronizarSistema);
@@ -997,7 +1079,7 @@
     return Math.abs(Date.parse(a + 'T00:00:00Z') - Date.parse(b + 'T00:00:00Z')) / 86400000;
   }
   function verificarDuplicidade(d, fila) {
-    const pend = fila.map(p => p.dados);
+    const pend = fila.filter(ehNascimento).map(p => p.dados);
     if (brincosEmUso.has(d.brincoBezerro) || pend.some(p => p.brincoBezerro === d.brincoBezerro)) {
       return `O brinco ${d.brincoBezerro} já foi cadastrado!`;
     }
@@ -1106,6 +1188,115 @@
     sincronizarSistema();
   });
 
+  // =========================================================================
+  // MORTE DE BEZERRO JÁ LANÇADO (foto obrigatória)
+  // Funciona sem internet: vai para a mesma fila dos nascimentos.
+  // =========================================================================
+  function candidatosMorte() {
+    const fila = lerFila();
+    const mortesPend = new Set(fila.filter(p => p.acao === 'morte').map(p => p.dados.registroId));
+    const pend = fila.filter(ehNascimento).map(p => ({ ...p.dados, pendente: true }));
+    return pend.concat(todosRegistros)
+      .filter(r => r.id && !SEM_BRINCO_OK.includes(r.situacao))
+      .map(r => ({ ...r, bloqueio: mortesPend.has(r.id) ? 'morte aguardando envio' : (r.morte === 'Sim' ? 'morte já informada' : '') }));
+  }
+  function buscarParaMorte() {
+    const termo = $('buscaMorte').value.trim().toUpperCase();
+    const caixa = $('resultadoBuscaMorte');
+    if (!termo) { caixa.innerHTML = '<p class="subtitle" style="text-align:left;">Digite o brinco para encontrar o bezerro.</p>'; return; }
+    const achados = candidatosMorte().filter(r =>
+      String(r.brincoBezerro).toUpperCase().includes(termo) || String(r.brincoVaca).toUpperCase().includes(termo));
+    // quem bate exatamente com o brinco do bezerro aparece primeiro
+    achados.sort((a, b) => (String(b.brincoBezerro).toUpperCase() === termo) - (String(a.brincoBezerro).toUpperCase() === termo));
+    if (!achados.length) {
+      caixa.innerHTML = `<p class="subtitle" style="text-align:left;">Nenhum bezerro com "${esc(termo)}". Confira o número (o nascimento precisa ter sido lançado antes).</p>`;
+      return;
+    }
+    caixa.innerHTML = achados.slice(0, 20).map(r => `
+      <button type="button" class="busca-item" data-id="${esc(r.id)}" ${r.bloqueio ? 'disabled' : ''}>
+        <b>Bezerro ${htmlBrinco(r.brincoBezerro)}</b> · vaca ${esc(r.brincoVaca)}${r.bloqueio ? ` · ☠️ ${r.bloqueio}` : ''}
+        <small>${esc(r.sexo || '')} · nasceu em ${esc(formatarDataBR(r.dataNascimento))}${r.pendente ? ' · (nascimento aguardando envio)' : ''}</small>
+      </button>`).join('') + (achados.length > 20 ? `<p class="subtitle">Mostrando 20 de ${achados.length}. Digite mais números.</p>` : '');
+  }
+  $('resultadoBuscaMorte').addEventListener('click', e => {
+    const b = e.target.closest('button.busca-item');
+    if (b && !b.disabled) escolherBezerroMorte(b.dataset.id);
+  });
+  function escolherBezerroMorte(id) {
+    const r = candidatosMorte().find(x => x.id === id);
+    if (!r) return;
+    $('morteRegistroId').value = id;
+    $('morteBezerroInfo').innerHTML = `☠️ <b>Bezerro ${htmlBrinco(r.brincoBezerro)}</b> · vaca ${esc(r.brincoVaca)} · ${esc(r.sexo || '')}<br>` +
+      `<span style="font-size:0.8rem;">Nasceu em ${esc(formatarDataBR(r.dataNascimento))}</span><br>` +
+      `<button type="button" onclick="trocarBezerroMorte()">Trocar de bezerro</button>`;
+    renovarHoje();
+    $('dataMorte').value = hojeISO();
+    $('dataMorte').max = hojeISO();
+    $('dataMorte').min = r.dataNascimento || '';
+    $('passoBuscaMorte').style.display = 'none';
+    $('formMorte').style.display = 'block';
+    $('alertBoxMorte').style.display = 'none';
+  }
+  function trocarBezerroMorte() {
+    $('formMorte').reset();
+    removerFoto('m');
+    $('grupoFotom').classList.remove('falta');
+    $('formMorte').style.display = 'none';
+    $('passoBuscaMorte').style.display = 'block';
+    buscarParaMorte();
+  }
+  function mostrarAlertaMorte(msg, tipo) {
+    const box = $('alertBoxMorte');
+    box.textContent = msg;
+    box.className = 'alert ' + (tipo === 'erro' ? 'alert-error' : tipo === 'aviso' ? 'alert-warn' : 'alert-success');
+    box.style.display = 'block';
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+  $('causaMorte').addEventListener('change', () => {
+    const obrig = ['Outra', 'Desconhecida'].includes($('causaMorte').value);
+    $('lblDetalhesMorte').textContent = 'O que aconteceu? (informações da morte)' + (obrig ? ' *' : '');
+  });
+  $('formMorte').addEventListener('submit', async e => {
+    e.preventDefault();
+    const r = candidatosMorte().find(x => x.id === $('morteRegistroId').value);
+    if (!r) { mostrarAlertaMorte('Bezerro não encontrado. Busque de novo.', 'erro'); trocarBezerroMorte(); return; }
+    if (r.bloqueio) { mostrarAlertaMorte(`A morte do bezerro ${r.brincoBezerro} já foi informada.`, 'erro'); return; }
+    const dataMorte = $('dataMorte').value, causa = $('causaMorte').value, detalhes = $('detalhesMorte').value.trim();
+    if (!dataMorte) { mostrarAlertaMorte('Informe a data da morte.', 'erro'); return; }
+    if (r.dataNascimento && dataMorte < r.dataNascimento) { mostrarAlertaMorte(`A data da morte é antes do nascimento (${formatarDataBR(r.dataNascimento)}).`, 'erro'); return; }
+    if (!causa) { mostrarAlertaMorte('Escolha a causa da morte.', 'erro'); return; }
+    if (['Outra', 'Desconhecida'].includes(causa) && !detalhes) { mostrarAlertaMorte('Escreva o que aconteceu.', 'erro'); $('detalhesMorte').focus(); return; }
+    if (!fotoSel.m) {
+      $('grupoFotom').classList.add('falta');
+      $('grupoFotom').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      mostrarAlertaMorte('Tire a foto do bezerro morto antes de enviar.', 'erro');
+      return;
+    }
+    const dados = { id: novoId(), registroId: r.id, brincoBezerro: r.brincoBezerro, brincoVaca: r.brincoVaca,
+      dataMorte, causa, detalhes, lancadoEm: agoraBR() };
+    const item = { acao: 'morte', dados, criadoEm: Date.now(), foto: true };
+    try { await fotoGuardar(dados.id, fotoSel.m); } catch (err) { item.fotoInline = fotoSel.m; }
+    const fila = lerFila(); fila.push(item);
+    if (!gravarLS(LS_FILA, fila)) {
+      fotoApagar(dados.id);
+      mostrarAlertaMorte('Não foi possível salvar no aparelho (memória cheia ou navegação privada).', 'erro');
+      return;
+    }
+    const rotulo = 'Morte do bezerro ' + r.brincoBezerro;
+    $('buscaMorte').value = '';
+    trocarBezerroMorte();
+    atualizarStatus(); filtrarTabelaVaqueiro();
+    mostrarAlertaMorte(`${rotulo} salva no aparelho. Enviando...`, 'aviso');
+    await enviarFila();
+    const aindaNaFila = lerFila().some(p => p.dados.id === dados.id);
+    const comErro = lerLS(LS_ERROS, []).find(x => x.dados.id === dados.id);
+    if (comErro) mostrarAlertaMorte(`${rotulo} NÃO foi aceita: ${comErro.mensagem}`, 'erro');
+    else if (aindaNaFila && avisoTemporario) mostrarAlertaMorte(avisoTemporario, 'aviso');
+    else if (aindaNaFila) mostrarAlertaMorte(`Sem conexão. ${rotulo} salva no aparelho e será enviada quando houver internet.`, 'aviso');
+    else mostrarAlertaMorte(`${rotulo} registrada! O escritório foi avisado.`, 'sucesso');
+    sincronizarSistema();
+  });
+
   function renderizarTabelaVaqueiro(registros) {
     const tbody = $('corpoTabelaVaqueiro');
     if (registros.length === 0) {
@@ -1114,7 +1305,10 @@
     }
     tbody.innerHTML = registros.map(r => {
       let acao = '';
-      if (r.pendente) acao = '<span style="font-size:0.7rem;">aguardando envio</span>';
+      if (r.pendente && r.mortePendente) acao = '<span class="aviso-morte" style="margin:0;">☠️ nascimento e morte aguardando envio</span>';
+      else if (r.pendente) acao = '<span style="font-size:0.7rem;">aguardando envio</span>';
+      else if (r.mortePendente) acao = '<span class="aviso-morte" style="margin:0;">☠️ morte aguardando envio</span>';
+      else if (r.morte === 'Sim') acao = `<span class="aviso-morte" style="margin:0;">☠️ Morreu ${esc(formatarDataBR(r.dataMorte))}</span>`;
       else if (r.correcao === 'Sim') acao = '<span class="aviso-corr" style="margin:0;">⚠️ Correção pedida</span>';
       else if (r.id) acao = `<button class="btn-corr" data-id="${esc(r.id)}">✏️ Pedir correção</button>`;
       return `
@@ -1134,8 +1328,10 @@
 
   function filtrarTabelaVaqueiro() {
     const termo = $('filtroVaqueiro').value.trim().toUpperCase();
-    const pendentes = lerFila().map(p => ({ ...p.dados, pendente: true }));
-    const lista = pendentes.concat(todosRegistros);
+    const fila = lerFila();
+    const pendentes = fila.filter(ehNascimento).map(p => ({ ...p.dados, pendente: true }));
+    const mortesPend = new Set(fila.filter(p => p.acao === 'morte').map(p => p.dados.registroId));
+    const lista = pendentes.concat(todosRegistros).map(r => mortesPend.has(r.id) ? { ...r, mortePendente: true } : r);
     const filtrados = lista.filter(r => termo === "" ||
       String(r.brincoBezerro).toUpperCase().includes(termo) || String(r.brincoVaca).toUpperCase().includes(termo));
     renderizarTabelaVaqueiro(filtrados);
@@ -1217,6 +1413,7 @@
     $('filtroDataFim').value = "";
     $('filtroBrinco').value = "";
     $('filtroSexo').value = "";
+    $('filtroSituacao').value = "";
     $('filtroConferencia').value = "nao";
     $('filtroDiaEnvio').value = "";
     $('ordenacaoSelect').value = "data_desc";
@@ -1229,6 +1426,7 @@
     const termo = $('filtroBrinco').value.trim().toUpperCase();
     const filtroSexo = $('filtroSexo').value;
     const filtroConf = $('filtroConferencia').value;
+    const filtroSit = $('filtroSituacao').value;
     const diaEnvio = $('filtroDiaEnvio').value;
     const ordem = $('ordenacaoSelect').value;
 
@@ -1239,7 +1437,9 @@
       const okSexo = filtroSexo === "" || r.sexo === filtroSexo;
       const okConf = filtroConf === "" || (filtroConf === "corr" ? !!r.correcao : (filtroConf === "sim") === (r.conferido === 'Sim'));
       const okDia = !diaEnvio || diaDoEnvio(r.lancadoEm) === diaEnvio;
-      return okIni && okFim && okBrinco && okSexo && okConf && okDia;
+      const perda = SEM_BRINCO_OK.includes(r.situacao);
+      const okSit = !filtroSit || (filtroSit === 'mortes' ? !!r.dataMorte : filtroSit === 'perdas' ? perda : (!perda && !r.dataMorte));
+      return okIni && okFim && okBrinco && okSexo && okConf && okDia && okSit;
     });
 
     const num = { numeric: true };
@@ -1285,6 +1485,8 @@
     const conf = $('filtroConferencia');
     if (conf.value) ativos.push(conf.options[conf.selectedIndex].text);
     if ($('filtroDiaEnvio').value) ativos.push('dia de envio');
+    const sit = $('filtroSituacao');
+    if (sit.value) ativos.push(sit.options[sit.selectedIndex].text);
     const n = registrosFiltradosAtuais.length;
     $('barraFiltrosTxt').textContent = filtrosOcultos() ? '🔽 Filtros' : '🔼 Ocultar filtros';
     $('barraFiltrosInfo').textContent = `${n} animal(is)` + (ativos.length ? ' · ' + ativos.join(', ') : '');
@@ -1292,6 +1494,15 @@
   document.querySelector('.painel-dir .table-container').addEventListener('scroll', e => {
     if (ehCelular() && !filtrosOcultos() && e.target.scrollTop > 30) ocultarFiltros(true);
   }, { passive: true });
+
+  function htmlMorte(r) {
+    if (!r.dataMorte) return '';
+    const link = /^https:\/\//.test(r.fotoMorte || '') ? ` <a class="link-foto" href="${esc(r.fotoMorte)}" target="_blank" rel="noopener" title="Foto da morte">📷</a>` : '';
+    return `<span class="aviso-morte">☠️ Morreu ${esc(formatarDataBR(r.dataMorte))}: ${esc(r.causaMorte)}${link}</span>`;
+  }
+  function textoSituacao(r) {
+    return r.dataMorte ? `${r.situacao} - MORREU ${formatarDataBR(r.dataMorte)} (${r.causaMorte})` : r.situacao;
+  }
 
   function renderizarTabelaEscritorio(registros) {
     const tbody = $('corpoTabela');
@@ -1304,10 +1515,10 @@
         <td><button class="btn-icone btn-conf" data-acao="conferir" data-id="${esc(r.id)}" title="${r.conferido === 'Sim' ? 'Conferido em ' + esc(r.conferidoEm) + ' (toque para desfazer)' : 'Não conferido (toque para conferir)'}">${r.conferido === 'Sim' ? '✅' : '⬜'}</button></td>
         <td>${esc(formatarDataBR(r.dataNascimento))}</td>
         <td>${esc(r.brincoVaca)}</td>
-        <td><b>${htmlBrinco(r.brincoBezerro)}</b>${htmlLinkFoto(r)}${r.gemeos === 'Sim' ? ' 👯' + (irmaosGemeos(r).length ? ' c/ ' + esc(irmaosGemeos(r).join(', ')) : '') : ''}${r.correcao ? `<span class="aviso-corr">⚠️ Correção pedida (${esc(r.correcaoEm)}): ${esc(r.correcao)}</span>` : ''}</td>
+        <td><b>${htmlBrinco(r.brincoBezerro)}</b>${r.dataMorte ? ' <span title="Morreu em ' + esc(formatarDataBR(r.dataMorte)) + '">☠️</span>' : ''}${htmlLinkFoto(r)}${r.gemeos === 'Sim' ? ' 👯' + (irmaosGemeos(r).length ? ' c/ ' + esc(irmaosGemeos(r).join(', ')) : '') : ''}${r.correcao ? `<span class="aviso-corr">⚠️ Correção pedida (${esc(r.correcaoEm)}): ${esc(r.correcao)}</span>` : ''}</td>
         <td>${esc(r.sexo)}</td>
         <td>${esc(r.raca)}</td>
-        <td>${esc(r.situacao)}</td>
+        <td>${esc(r.situacao)}${htmlMorte(r)}</td>
         <td style="white-space:nowrap;">${esc(r.lancadoEm || '-')}</td>
         <td style="white-space:nowrap;">
           <button class="btn-icone" data-acao="editar" data-id="${esc(r.id)}" title="Editar">✏️</button>
@@ -1340,6 +1551,15 @@
     $('mSituacao').value = r.situacao;
     $('mObs').value = r.observacoes || "";
     $('mFoto').innerHTML = htmlLinkFoto(r) ? `<a href="${esc(r.foto)}" target="_blank" rel="noopener" style="color:#22c55e;">📷 Ver foto do bezerro</a>` : '';
+    const bm = $('mMorte');
+    if (r.dataMorte) {
+      bm.innerHTML = `<b>☠️ Morte informada pelo vaqueiro</b> (lançada em ${esc(r.morteEm)})<br>` +
+        `Morreu em <b>${esc(formatarDataBR(r.dataMorte))}</b> · Causa: <b>${esc(r.causaMorte)}</b>` +
+        (r.detalhesMorte ? `<br>${esc(r.detalhesMorte)}` : '') +
+        (/^https:\/\//.test(r.fotoMorte || '') ? `<br><a href="${esc(r.fotoMorte)}" target="_blank" rel="noopener" style="color:#fca5a5;">📷 Ver foto do bezerro morto</a>` : '') +
+        `<br><button type="button" class="btn-corr" style="margin-top:8px;" onclick="desfazerMorte()">Desfazer registro de morte (informado por engano)</button>`;
+      bm.style.display = 'block';
+    } else { bm.style.display = 'none'; bm.innerHTML = ''; }
     $('erroModal').textContent = "";
     const box = $('boxCorrecao');
     if (r.correcao) {
@@ -1360,6 +1580,16 @@
     } catch (e) { $('erroModal').textContent = "Sem conexão. Tente novamente."; }
   }
   function fecharEdicao() { $('modalEditar').classList.remove('aberto'); }
+  async function desfazerMorte() {
+    const motivo = prompt('Desfazer o registro de morte deste bezerro?\nO bezerro volta a constar como vivo (fica um registro na aba "Excluídos").\n\nMotivo (opcional):', '');
+    if (motivo === null) return;
+    try {
+      const r = await api({ acao: 'desfazerMorte', senha: senhaAdmin, id: $('mId').value, motivo: motivo.trim() });
+      if (r.status === 'sucesso') { fecharEdicao(); carregarDadosEscritorio(); }
+      else if (r.codigo === 'senha') { fecharEdicao(); sessaoExpirada(); }
+      else $('erroModal').textContent = r.mensagem || "Erro ao desfazer.";
+    } catch (e) { $('erroModal').textContent = "Sem conexão. Tente novamente."; }
+  }
 
   async function salvarEdicao() {
     const dados = {
@@ -1508,10 +1738,12 @@
   function exportarCSV() {
     if (!registrosFiltradosAtuais.length) { alert("Não há dados para exportar."); return; }
     const cel = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
-    const linhas = [["Data Nascimento", "Brinco Vaca", "Brinco Bezerro", "Sexo", "Raça", "Situação", "Gêmeos", "Observações", "Conferido", "Enviado em", "Foto"]];
+    const linhas = [["Data Nascimento", "Brinco Vaca", "Brinco Bezerro", "Sexo", "Raça", "Situação", "Gêmeos", "Observações", "Conferido", "Enviado em", "Foto",
+      "Data Morte", "Causa Morte", "Detalhes Morte", "Foto Morte"]];
     registrosFiltradosAtuais.forEach(r => linhas.push([
       formatarDataBR(r.dataNascimento), r.brincoVaca, r.brincoBezerro, r.sexo, r.raca, r.situacao,
-      r.gemeos === 'Sim' ? gemeoCom(r) : 'Não', r.observacoes, r.conferido === 'Sim' ? 'Sim' : 'Não', r.lancadoEm, r.foto || ''
+      r.gemeos === 'Sim' ? gemeoCom(r) : 'Não', r.observacoes, r.conferido === 'Sim' ? 'Sim' : 'Não', r.lancadoEm, r.foto || '',
+      formatarDataBR(r.dataMorte || ''), r.causaMorte || '', r.detalhesMorte || '', r.fotoMorte || ''
     ]));
     const csv = '\ufeff' + linhas.map(l => l.map(cel).join(';')).join('\r\n');
     const a = document.createElement('a');
@@ -1550,12 +1782,13 @@
     const machos = lista.filter(r => r.sexo === 'Macho').length;
     const femeas = lista.filter(r => r.sexo === 'Fêmea').length;
     const perdas = lista.filter(r => SEM_BRINCO_OK.includes(r.situacao)).length;
+    const mortes = lista.filter(r => r.dataMorte).length;
 
     doc.setFont("helvetica", "normal");
     doc.setFontSize(12);
     doc.text(textoPeriodo, 14, 34);
     doc.text(`Total: ${lista.length} animais   |   Machos: ${machos}   |   Fêmeas: ${femeas}` +
-      (perdas ? `   |   Natimortos/abortos: ${perdas}` : ''), 14, 40);
+      (perdas ? `   |   Natimortos/abortos: ${perdas}` : '') + (mortes ? `   |   Mortes: ${mortes}` : ''), 14, 40);
     doc.setFontSize(10);
     doc.setTextColor(90, 90, 90);
     doc.text(`Emitido em: ${new Date().toLocaleDateString('pt-BR')} às ${new Date().toLocaleTimeString('pt-BR')}`, 14, 46);
@@ -1565,7 +1798,7 @@
 
     doc.autoTable({
       head: [["Data Nasc.", "Vaca", "Bezerro", "Sexo", "Raça", "Situação", "Gêmeos", "Enviado em"]],
-      body: lista.map(r => [formatarDataBR(r.dataNascimento), r.brincoVaca, r.brincoBezerro, r.sexo, r.raca, r.situacao, gemeoCom(r), r.lancadoEm || ""]),
+      body: lista.map(r => [formatarDataBR(r.dataNascimento), r.brincoVaca, r.brincoBezerro, r.sexo, r.raca, textoSituacao(r), gemeoCom(r), r.lancadoEm || ""]),
       startY: 54,
       margin: { left: 14, right: 14, bottom: 16 },
       theme: 'grid',
