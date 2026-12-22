@@ -1711,8 +1711,14 @@
     if (!r) return;
     if (r.correcao) { alert("Este registro tem um pedido de correção do vaqueiro.\nAbra o ✏️ para corrigir (ou dispensar o pedido) antes de conferir."); return; }
     const marcar = r.conferido !== 'Sim';
+    // pede confirmação antes de marcar ou desmarcar (evita toque sem querer)
+    const ident = `Bezerro ${r.brincoBezerro} - vaca ${r.brincoVaca}\nNascimento: ${formatarDataBR(r.dataNascimento)} - ${r.sexo} - ${r.situacao}` +
+      (r.dataMorte ? `\n☠️ Morreu em ${formatarDataBR(r.dataMorte)} (${r.causaMorte})` : '');
+    const pergunta = marcar
+      ? `✅ Marcar como CONFERIDO?\n\n${ident}`
+      : `⬜ DESMARCAR a conferência?\n\n${ident}\n\nConferido em ${r.conferidoEm || '-'}. Ele volta para "Não conferidos".`;
+    if (!confirm(pergunta)) return;
     aplicarConferencia([id], marcar);
-    if (marcar && $('filtroConferencia').value === 'nao') mostrarDesfazer(id, r.brincoBezerro);
   }
   let toastTimer = null;
   function mostrarDesfazer(id, brinco) {
