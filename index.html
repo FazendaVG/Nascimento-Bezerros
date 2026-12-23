@@ -127,6 +127,15 @@
     .busca-item small { display: block; color: #a1a1aa; font-size: 0.75rem; margin-top: 2px; }
     .box-bezerro { background: #3f1d1d; border: 1px solid #7f1d1d; border-radius: 8px; padding: 10px 12px; margin-bottom: 14px; font-size: 0.9rem; }
     .box-bezerro button { background: none; border: none; color: #fca5a5; text-decoration: underline; font-size: 0.8rem; padding: 0; margin-top: 6px; cursor: pointer; }
+    /* importação de planilha */
+    .imp-resumo { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+    .imp-card { background: #262626; border: 1px solid #3f3f46; border-radius: 8px; padding: 8px 10px; font-size: 0.8rem; color: #d4d4d8; }
+    .imp-card b { display: block; font-size: 1.3rem; }
+    .imp-card.novo b { color: #22c55e; } .imp-card.alerta b { color: #fbbf24; } .imp-card.erro b { color: #f87171; }
+    .imp-lista { margin-bottom: 8px; font-size: 0.8rem; }
+    .imp-lista summary { cursor: pointer; font-weight: 700; padding: 6px 0; color: #e5e7eb; }
+    .imp-lista ul { margin: 4px 0 8px; padding-left: 18px; max-height: 180px; overflow-y: auto; color: #d4d4d8; }
+    .imp-lista li { margin-bottom: 3px; }
     .box-morte { background: #3f1d1d; color: #fecaca; border: 1px solid #7f1d1d; border-radius: 8px; padding: 10px; margin-bottom: 12px; font-size: 0.85rem; }
     .btn-icone { background: none; border: none; color: inherit; font-size: 1rem; cursor: pointer; padding: 4px; }
     .erro-item .btn-icone { font-size: 0.75rem; text-decoration: underline; }
@@ -244,6 +253,8 @@
             <option value="Cruzamento Industrial">Cruzamento Industrial</option>
             <option value="Brahman">Brahman</option>
             <option value="Girolando">Girolando</option>
+            <option value="Anelorado">Anelorado</option>
+            <option value="Cruzado de Corte">Cruzado de Corte</option>
             <option value="Outra">Outra</option>
           </select>
         </div>
@@ -430,6 +441,8 @@
       <button class="main-btn" style="font-size: 0.8rem; padding: 10px;" onclick="conferirFiltrados()">✅ Conferir todos os filtrados</button>
       <button class="main-btn" style="background: #374151; color: #fff; font-size: 0.8rem; padding: 10px;" onclick="exportarCSV()">📥 Baixar CSV</button>
     </div>
+    <button class="main-btn" style="background: #1e3a8a; color: #fff; font-size: 0.8rem; padding: 10px; margin-bottom: 12px;" onclick="$('arquivoImportar').click()">📤 Importar planilha de nascimentos (.xlsx)</button>
+    <input type="file" id="arquivoImportar" accept=".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" hidden onchange="escolherPlanilha(this)">
 
     <div class="metrics-grid">
       <div class="metric-card">
@@ -502,6 +515,7 @@
             <option value="vivos">Vivos</option>
             <option value="mortes">☠️ Morreram depois de nascer</option>
             <option value="perdas">Natimorto / aborto</option>
+            <option value="alertas">⚠️ Com alerta (sem mãe etc.)</option>
           </select>
         </div>
         <div>
@@ -563,6 +577,20 @@
     <div class="modal-acoes">
       <button class="main-btn" style="background:#374151;color:#fff;" onclick="fecharCorrecao()">Cancelar</button>
       <button class="main-btn" id="btnEnviarCorr" onclick="enviarCorrecao()">Enviar pedido</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modalImportar">
+  <div class="modal">
+    <h2>📤 Importar planilha</h2>
+    <p class="subtitle" id="impArquivo" style="text-align:left;"></p>
+    <div id="impConteudo"></div>
+    <label class="check-gemeos" id="impConferirBox" style="margin:10px 0; font-size:0.85rem;"><input type="checkbox" id="impConferir" checked> Marcar como conferidos os que não têm alerta</label>
+    <div id="erroImportar" style="color: var(--danger); font-size: 0.85rem;"></div>
+    <div class="modal-acoes">
+      <button class="main-btn" style="background:#374151;color:#fff;" onclick="fecharImportar()">Cancelar</button>
+      <button class="main-btn" id="btnConfirmarImportar" onclick="confirmarImportar()">Importar</button>
     </div>
   </div>
 </div>
@@ -1438,7 +1466,8 @@
       const okConf = filtroConf === "" || (filtroConf === "corr" ? !!r.correcao : (filtroConf === "sim") === (r.conferido === 'Sim'));
       const okDia = !diaEnvio || diaDoEnvio(r.lancadoEm) === diaEnvio;
       const perda = SEM_BRINCO_OK.includes(r.situacao);
-      const okSit = !filtroSit || (filtroSit === 'mortes' ? !!r.dataMorte : filtroSit === 'perdas' ? perda : (!perda && !r.dataMorte));
+      const okSit = !filtroSit || (filtroSit === 'mortes' ? !!r.dataMorte : filtroSit === 'perdas' ? perda
+        : filtroSit === 'alertas' ? alertasObs(r).length > 0 : (!perda && !r.dataMorte));
       return okIni && okFim && okBrinco && okSexo && okConf && okDia && okSit;
     });
 
@@ -1495,6 +1524,14 @@
     if (ehCelular() && !filtrosOcultos() && e.target.scrollTop > 30) ocultarFiltros(true);
   }, { passive: true });
 
+  // alertas guardados nas observações (ex.: importação: "⚠️ Bezerro sem mãe...")
+  function alertasObs(r) {
+    return String(r.observacoes || '').split(' | ').map(x => x.trim()).filter(x => x.startsWith('⚠️'));
+  }
+  function htmlAlertasObs(r) {
+    const a = alertasObs(r);
+    return a.length ? a.map(x => `<span class="aviso-corr">${esc(x)}</span>`).join('') : '';
+  }
   function htmlMorte(r) {
     if (!r.dataMorte) return '';
     const link = /^https:\/\//.test(r.fotoMorte || '') ? ` <a class="link-foto" href="${esc(r.fotoMorte)}" target="_blank" rel="noopener" title="Foto da morte">📷</a>` : '';
@@ -1515,7 +1552,7 @@
         <td><button class="btn-icone btn-conf" data-acao="conferir" data-id="${esc(r.id)}" title="${r.conferido === 'Sim' ? 'Conferido em ' + esc(r.conferidoEm) + ' (toque para desfazer)' : 'Não conferido (toque para conferir)'}">${r.conferido === 'Sim' ? '✅' : '⬜'}</button></td>
         <td>${esc(formatarDataBR(r.dataNascimento))}</td>
         <td>${esc(r.brincoVaca)}</td>
-        <td><b>${htmlBrinco(r.brincoBezerro)}</b>${r.dataMorte ? ' <span title="Morreu em ' + esc(formatarDataBR(r.dataMorte)) + '">☠️</span>' : ''}${htmlLinkFoto(r)}${r.gemeos === 'Sim' ? ' 👯' + (irmaosGemeos(r).length ? ' c/ ' + esc(irmaosGemeos(r).join(', ')) : '') : ''}${r.correcao ? `<span class="aviso-corr">⚠️ Correção pedida (${esc(r.correcaoEm)}): ${esc(r.correcao)}</span>` : ''}</td>
+        <td><b>${htmlBrinco(r.brincoBezerro)}</b>${htmlAlertasObs(r)}${r.dataMorte ? ' <span title="Morreu em ' + esc(formatarDataBR(r.dataMorte)) + '">☠️</span>' : ''}${htmlLinkFoto(r)}${r.gemeos === 'Sim' ? ' 👯' + (irmaosGemeos(r).length ? ' c/ ' + esc(irmaosGemeos(r).join(', ')) : '') : ''}${r.correcao ? `<span class="aviso-corr">⚠️ Correção pedida (${esc(r.correcaoEm)}): ${esc(r.correcao)}</span>` : ''}</td>
         <td>${esc(r.sexo)}</td>
         <td>${esc(r.raca)}</td>
         <td>${esc(r.situacao)}${htmlMorte(r)}</td>
@@ -1545,6 +1582,7 @@
     $('mVaca').value = r.brincoVaca;
     $('mBezerro').value = r.brincoBezerro;
     $('mSexo').value = r.sexo;
+    if (r.raca && ![...$('mRaca').options].some(o => o.value === r.raca)) $('mRaca').add(new Option(r.raca, r.raca));
     $('mRaca').value = r.raca;
     $('mData').value = r.dataNascimento;
     $('mGemeos').checked = r.gemeos === 'Sim';
@@ -1738,6 +1776,206 @@
     if (!ids.length) { alert(comCorr ? "Os registros pendentes têm pedido de correção. Resolva-os antes de conferir." : "Não há registros pendentes na lista atual."); return; }
     if (!confirm(`Marcar ${ids.length} registro(s) da lista atual como CONFERIDO(S)?` + (comCorr ? `\n(${comCorr} com pedido de correção ficam de fora.)` : ""))) return;
     aplicarConferencia(ids, true);
+  }
+
+  // =========================================================================
+  // IMPORTAR PLANILHA (.xlsx) DE NASCIMENTOS
+  // Lida no próprio navegador (sem biblioteca de fora). Entram só os bezerros
+  // que ainda não estão no sistema; o brinco vale só pelos números.
+  // =========================================================================
+  const VACA_SEM_MAE = 'SEM MÃE';
+  const numeroBrinco = b => String(b ?? '').replace(/\D/g, '').replace(/^0+(?=\d)/, '');
+  const chave = t => String(t ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '');
+
+  // lê um .xlsx (é um .zip com XML dentro) e devolve as linhas da 1ª aba
+  async function lerXlsx(arquivo) {
+    const buf = new Uint8Array(await arquivo.arrayBuffer());
+    const dv = new DataView(buf.buffer);
+    let fim = -1;
+    for (let i = buf.length - 22; i >= Math.max(0, buf.length - 65600); i--) if (dv.getUint32(i, true) === 0x06054b50) { fim = i; break; }
+    if (fim < 0) throw new Error('o arquivo não é uma planilha .xlsx');
+    const total = dv.getUint16(fim + 10, true);
+    const partes = {};
+    let p = dv.getUint32(fim + 16, true);
+    for (let k = 0; k < total; k++) {
+      const metodo = dv.getUint16(p + 10, true), tam = dv.getUint32(p + 20, true);
+      const nl = dv.getUint16(p + 28, true), el = dv.getUint16(p + 30, true), cl = dv.getUint16(p + 32, true), loc = dv.getUint32(p + 42, true);
+      partes[new TextDecoder().decode(buf.subarray(p + 46, p + 46 + nl))] = { metodo, tam, loc };
+      p += 46 + nl + el + cl;
+    }
+    async function ler(nome) {
+      const a = partes[nome]; if (!a) return null;
+      const ini = a.loc + 30 + dv.getUint16(a.loc + 26, true) + dv.getUint16(a.loc + 28, true);
+      const dados = buf.subarray(ini, ini + a.tam);
+      if (a.metodo === 0) return new TextDecoder().decode(dados);
+      return await new Response(new Blob([dados]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
+    }
+    const xml = t => new DOMParser().parseFromString(t, 'application/xml');
+    const tags = (n, t) => [...n.getElementsByTagNameNS('*', t)];
+    const ss = await ler('xl/sharedStrings.xml');
+    const textos = ss ? tags(xml(ss), 'si').map(si => tags(si, 't').map(t => t.textContent).join('')) : [];
+    const aba = Object.keys(partes).filter(k => /^xl\/worksheets\/sheet\d+\.xml$/.test(k))
+      .sort((a, b) => parseInt(a.match(/\d+/)) - parseInt(b.match(/\d+/)))[0];
+    if (!aba) throw new Error('a planilha não tem abas');
+    const linhas = [];
+    tags(xml(await ler(aba)), 'row').forEach(row => {
+      const l = [];
+      tags(row, 'c').forEach(c => {
+        const ref = (c.getAttribute('r') || '').replace(/\d+/g, '');
+        let col = 0; for (const ch of ref) col = col * 26 + (ch.charCodeAt(0) - 64);
+        const t = c.getAttribute('t'), v = tags(c, 'v')[0];
+        let val = '';
+        if (t === 's') val = textos[+v.textContent] ?? '';
+        else if (t === 'inlineStr') val = tags(c, 't').map(x => x.textContent).join('');
+        else if (v) val = (t === 'str' || t === 'b' || isNaN(+v.textContent)) ? v.textContent : +v.textContent;
+        l[(col || l.length + 1) - 1] = val;
+      });
+      linhas[+row.getAttribute('r') - 1] = l;
+    });
+    return linhas.map(l => l || []);
+  }
+  async function lerCsv(arquivo) {
+    const txt = (await arquivo.text()).replace(/^\ufeff/, '');
+    const sep = (txt.split('\n')[0].match(/;/g) || []).length >= (txt.split('\n')[0].match(/,/g) || []).length ? ';' : ',';
+    return txt.split(/\r?\n/).map(l => l.split(sep).map(c => c.replace(/^"|"$/g, '').trim()));
+  }
+
+  function dataISO(v) {
+    if (typeof v === 'number' && v > 20000 && v < 80000) {   // data do Excel (número de dias)
+      const d = new Date(Date.UTC(1899, 11, 30) + Math.round(v) * 86400000);
+      return d.toISOString().slice(0, 10);
+    }
+    const t = String(v ?? '').trim();
+    let m = t.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})$/);
+    if (m) { const a = m[3].length === 2 ? '20' + m[3] : m[3]; return `${a}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`; }
+    m = t.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    return m ? m[0] : '';
+  }
+  const RACAS = { nelore: 'Nelore', angus: 'Angus', aangus: 'Angus', aberdeenangus: 'Angus', brahman: 'Brahman', girolando: 'Girolando',
+    cruzamentoindustrial: 'Cruzamento Industrial', anelorado: 'Anelorado', cruzadodecorte: 'Cruzado de Corte', outra: 'Outra' };
+  function normRaca(t) { const k = chave(t); return RACAS[k] || String(t ?? '').trim(); }
+  function normSexo(t) { const k = chave(t); return k.startsWith('m') ? 'Macho' : k.startsWith('f') ? 'Fêmea' : ''; }
+
+  let importacao = null;
+  async function escolherPlanilha(inp) {
+    const arq = inp.files && inp.files[0];
+    inp.value = '';
+    if (!arq) return;
+    try {
+      const linhas = /\.csv$/i.test(arq.name) ? await lerCsv(arq) : await lerXlsx(arq);
+      importacao = montarImportacao(linhas, arq.name);
+      mostrarPreviaImportacao();
+    } catch (e) {
+      alert('Não foi possível ler a planilha: ' + (e.message || e));
+    }
+  }
+
+  function montarImportacao(linhas, nomeArquivo) {
+    // acha a linha de cabeçalho (a que tem "Brinco" e "Mãe"/"Vaca")
+    let iCab = -1, col = {};
+    for (let i = 0; i < Math.min(linhas.length, 20); i++) {
+      const cab = (linhas[i] || []).map(chave);
+      const achar = (...nomes) => cab.findIndex(h => nomes.some(n => h === n || h.startsWith(n)));
+      const c = { brinco: achar('brinco', 'bezerro', 'numero'), raca: achar('raca'), sexo: achar('sexo'),
+        mae: achar('mae', 'vaca', 'matriz'), data: achar('datanasc', 'nascimento', 'dataentrada', 'data') };
+      if (c.brinco >= 0 && c.sexo >= 0 && c.data >= 0) { iCab = i; col = c; break; }
+    }
+    if (iCab < 0) throw new Error('não achei as colunas "Brinco", "Sexo" e "Data" na planilha.');
+
+    const hoje = hojeISO(), quando = new Date().toLocaleDateString('pt-BR');
+    const noSistema = new Map(registrosAdmin.map(r => [numeroBrinco(r.brincoBezerro), r]));
+    const vistos = new Map();
+    const res = { arquivo: nomeArquivo, novos: [], jaExistem: [], repetidos: [], recusados: [], total: 0 };
+    for (let i = iCab + 1; i < linhas.length; i++) {
+      const l = linhas[i] || [];
+      const original = String(l[col.brinco] ?? '').trim();
+      if (!original || /^total/i.test(original)) continue;          // linhas vazias e de totais
+      res.total++;
+      const num = numeroBrinco(original);
+      const maeTxt = col.mae >= 0 ? String(l[col.mae] ?? '').trim() : '';
+      const semMae = !numeroBrinco(maeTxt) || /^(-+|sem.*|0+)$/i.test(maeTxt);
+      const it = { linha: i + 1, original, brincoBezerro: num, brincoVaca: semMae ? VACA_SEM_MAE : maeTxt.toUpperCase(),
+        raca: col.raca >= 0 ? normRaca(l[col.raca]) : '', sexo: normSexo(l[col.sexo]), dataNascimento: dataISO(l[col.data]), alertas: [] };
+      if (!num) { res.recusados.push({ ...it, motivo: 'brinco sem número' }); continue; }
+      if (noSistema.has(num)) { res.jaExistem.push(it); continue; }
+      if (vistos.has(num)) { res.repetidos.push({ ...it, primeiro: vistos.get(num) }); continue; }
+      if (!it.sexo) { res.recusados.push({ ...it, motivo: 'sexo não reconhecido' }); continue; }
+      if (!it.raca) { res.recusados.push({ ...it, motivo: 'sem raça' }); continue; }
+      if (!it.dataNascimento || it.dataNascimento > hoje) { res.recusados.push({ ...it, motivo: 'data inválida' }); continue; }
+      vistos.set(num, it);
+      if (semMae) it.alertas.push('⚠️ Bezerro sem mãe informada no relatório importado');
+      const sobra = original.replace(/^\s*\d+/, '').replace(/^\.+/, '').replace(/^b[mf]/i, '').trim();
+      if (sobra) it.alertas.push(`⚠️ Brinco no relatório: "${original}" (código "${sobra}" - conferir)`);
+      res.novos.push(it);
+    }
+    // vaca com outro bezerro a menos de 180 dias (na planilha ou já no sistema)
+    const todos = res.novos.map(n => ({ ...n, novo: true }))
+      .concat(registrosAdmin.map(r => ({ brincoBezerro: r.brincoBezerro, brincoVaca: r.brincoVaca, dataNascimento: r.dataNascimento })));
+    res.novos.forEach(n => {
+      if (n.brincoVaca === VACA_SEM_MAE) return;
+      const outros = todos.filter(o => o.brincoBezerro !== n.brincoBezerro && o.dataNascimento &&
+        o.brincoVaca !== VACA_SEM_MAE && numeroBrinco(o.brincoVaca) === numeroBrinco(n.brincoVaca) &&
+        diasEntre(o.dataNascimento, n.dataNascimento) < JANELA_DIAS);
+      if (outros.length) n.alertas.push(`⚠️ A vaca ${n.brincoVaca} tem outro bezerro (${outros.map(o => o.brincoBezerro + ', ' +
+        formatarDataBR(o.dataNascimento)).join('; ')}) com menos de ${JANELA_DIAS} dias - conferir`);
+    });
+    res.novos.forEach(n => {
+      n.alerta = n.alertas.length > 0;
+      n.observacoes = n.alertas.concat(`Importado da planilha "${nomeArquivo}" em ${quando}`).join(' | ');
+    });
+    return res;
+  }
+
+  function mostrarPreviaImportacao() {
+    const r = importacao, comAlerta = r.novos.filter(n => n.alerta);
+    const li = (lista, fn) => `<ul>${lista.map(x => `<li>${fn(x)}</li>`).join('')}</ul>`;
+    const bez = x => `<b>${esc(x.brincoBezerro || x.original)}</b> · vaca ${esc(x.brincoVaca)} · ${esc(x.sexo)} · ${esc(formatarDataBR(x.dataNascimento))}`;
+    $('impArquivo').textContent = `${r.arquivo}: ${r.total} bezerro(s) na planilha`;
+    $('impConteudo').innerHTML = `
+      <div class="imp-resumo">
+        <div class="imp-card novo"><b>${r.novos.length}</b>novos para inserir</div>
+        <div class="imp-card"><b>${r.jaExistem.length}</b>já estão no sistema (ficam de fora)</div>
+        <div class="imp-card alerta"><b>${comAlerta.length}</b>novos com alerta</div>
+        <div class="imp-card erro"><b>${r.repetidos.length + r.recusados.length}</b>repetidos / com erro (ficam de fora)</div>
+      </div>
+      ${comAlerta.length ? `<details class="imp-lista" open><summary>⚠️ Com alerta (${comAlerta.length}) - entram, mas ficam "não conferidos"</summary>
+        ${li(comAlerta, x => bez(x) + '<br>' + x.alertas.map(esc).join('<br>'))}</details>` : ''}
+      ${r.repetidos.length ? `<details class="imp-lista"><summary>🔁 Repetidos na planilha (${r.repetidos.length}) - só o primeiro entra</summary>
+        ${li(r.repetidos, x => `${bez(x)} (linha ${x.linha}; já está na linha ${x.primeiro.linha})`)}</details>` : ''}
+      ${r.recusados.length ? `<details class="imp-lista" open><summary>❌ Com erro (${r.recusados.length}) - não entram</summary>
+        ${li(r.recusados, x => `"${esc(x.original)}" (linha ${x.linha}): ${esc(x.motivo)}`)}</details>` : ''}
+      ${r.jaExistem.length ? `<details class="imp-lista"><summary>⏭️ Já no sistema (${r.jaExistem.length})</summary>
+        ${li(r.jaExistem, x => `<b>${esc(x.brincoBezerro)}</b> (na planilha: ${esc(x.original)})`)}</details>` : ''}
+      ${r.novos.length ? `<details class="imp-lista"><summary>✅ Todos os novos (${r.novos.length})</summary>${li(r.novos, x => bez(x) + ' · ' + esc(x.raca))}</details>` : ''}`;
+    $('impConferirBox').style.display = r.novos.length ? 'flex' : 'none';
+    $('btnConfirmarImportar').style.display = r.novos.length ? 'block' : 'none';
+    $('btnConfirmarImportar').textContent = `Importar ${r.novos.length} bezerro(s)`;
+    $('erroImportar').textContent = r.novos.length ? '' : 'Nada para importar: todos os bezerros da planilha já estão no sistema ou têm erro.';
+    $('modalImportar').classList.add('aberto');
+  }
+  function fecharImportar() { $('modalImportar').classList.remove('aberto'); importacao = null; }
+
+  async function confirmarImportar() {
+    if (!importacao || !importacao.novos.length) return;
+    const btn = $('btnConfirmarImportar');
+    btn.disabled = true; btn.textContent = 'Importando...';
+    $('erroImportar').textContent = '';
+    try {
+      const itens = importacao.novos.map(n => ({ brincoBezerro: n.brincoBezerro, brincoVaca: n.brincoVaca, raca: n.raca, sexo: n.sexo,
+        dataNascimento: n.dataNascimento, observacoes: n.observacoes, alerta: n.alerta }));
+      const r = await api({ acao: 'importar', senha: senhaAdmin, itens, conferir: $('impConferir').checked }, 120000);
+      if (r.status === 'sucesso') {
+        fecharImportar();
+        await carregarDadosEscritorio();
+        alert(`Importação concluída!\n\n✅ ${r.inseridos} bezerro(s) inserido(s)` +
+          (r.jaExistiam ? `\n⏭️ ${r.jaExistiam} já estavam no sistema` : '') +
+          (r.recusados && r.recusados.length ? `\n❌ ${r.recusados.length} recusado(s): ` + r.recusados.map(x => x.brinco + ' (' + x.motivo + ')').join(', ') : '') +
+          `\n\nPara ver os que têm alerta: filtro Situação > "⚠️ Com alerta".`);
+      } else if (r.codigo === 'senha') { fecharImportar(); sessaoExpirada(); }
+      else $('erroImportar').textContent = r.mensagem || 'Erro ao importar.';
+    } catch (e) {
+      $('erroImportar').textContent = 'Sem conexão ou demorou demais. Atualize a lista antes de tentar de novo (pode já ter entrado).';
+    } finally { btn.disabled = false; btn.textContent = `Importar ${importacao ? importacao.novos.length : 0} bezerro(s)`; }
   }
 
   // ---------- CSV (abre no Excel) ----------
