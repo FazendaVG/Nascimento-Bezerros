@@ -1954,7 +1954,8 @@
       if (!it.dataNascimento || it.dataNascimento > hoje) { res.recusados.push({ ...it, motivo: 'data inválida' }); continue; }
       vistos.set(num, it);
       if (semMae) it.alertas.push('⚠️ Bezerro sem mãe informada no relatório importado');
-      const sobra = original.replace(/^\s*\d+/, '').replace(/^\.+/, '').replace(/^b[mf]/i, '').trim();
+      // símbolos que não importam no brinco: + @ * $ # ,
+      const sobra = original.replace(/[+@*$#,]/g, '').replace(/^\s*\d+/, '').replace(/^\.+/, '').replace(/^b[mf]/i, '').trim();
       if (sobra) it.alertas.push(`⚠️ Brinco no relatório: "${original}" (código "${sobra}" - conferir)`);
       res.novos.push(it);
     }
